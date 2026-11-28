@@ -1,0 +1,59 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1024" height="1024" fill="none"/>
+  <g transform="translate(0 50)">
+    <!-- hair clip: unchanged -->
+    <g transform="translate(600 120) rotate(20 130 58) scale(1.5)">
+    <path d="M28 57
+             C28 49, 28 42, 29 36
+             C31 27, 39 23, 48 27
+             C67 35, 89 43, 105 50
+             C115 54, 115 58, 105 62
+             C89 69, 67 78, 48 86
+             C39 90, 31 86, 29 77
+             C28 70, 28 64, 28 57
+             Z"
+          fill="#ff4fa0"/>
+    <path d="M104 16 L104 69
+             C104 108, 156 108, 156 69
+             L156 16"
+          fill="none"
+          stroke="#ff4fa0"
+          stroke-width="22"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+    <path d="M232 57
+             C232 49, 232 42, 231 36
+             C229 27, 221 23, 212 27
+             C193 35, 171 43, 155 50
+             C145 54, 145 58, 155 62
+             C171 69, 193 78, 212 86
+             C221 90, 229 86, 231 77
+             C232 70, 232 64, 232 57
+             Z"
+          fill="#ff4fa0"/>
+    </g>
+
+    <!-- clears a gap on both sides of the slash, so the slash reads as lying on top -->
+    <mask id="slash-gap" maskUnits="userSpaceOnUse" x="0" y="-50" width="1024" height="1024">
+      <rect x="0" y="-50" width="1024" height="1024" fill="#fff"/>
+      <line x1="251" y1="273" x2="686" y2="621" stroke="#000" stroke-width="74" stroke-linecap="round"/>
+    </mask>
+
+    <g mask="url(#slash-gap)" fill="none" stroke="#ff4fa0" stroke-linecap="round" stroke-linejoin="round">
+      <!-- running figure, as on an emergency exit sign -->
+      <g stroke-width="60">
+        <circle cx="622" cy="333" r="55" fill="#ff4fa0" stroke="none"/>
+        <path d="M578 425 L490 590"/>
+        <path d="M574 436 L664 482 L716 427"/>
+        <path d="M569 438 L483 440 L424 550"/>
+        <path d="M490 590 L591 634 L582 735"/>
+        <path d="M490 590 L430 678 L355 689"/>
+      </g>
+      <!-- check mark -->
+      <path d="M190 365 L250 425 L394 256" stroke-width="50"/>
+    </g>
+
+    <!-- slash across both -->
+    <line x1="251" y1="273" x2="686" y2="621" stroke="#ff4fa0" stroke-width="50" stroke-linecap="round"/>
+  </g>
+</svg>

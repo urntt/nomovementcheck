@@ -13,6 +13,7 @@
 		"issues": "https://github.com/urntt/nomovementcheck/issues"
 	},
 	"license": "MIT",
+	"icon": "assets/nomovementcheck/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [

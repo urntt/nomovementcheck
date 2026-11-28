@@ -5,6 +5,7 @@ import static com.urntt.nomovementcheck.gametest.TestSupport.check;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.urntt.nomovementcheck.NoMovementCheck;
 import com.urntt.nomovementcheck.config.NoMovementCheckConfig;
 import com.urntt.nomovementcheck.config.NoMovementCheckConfig.PlayerOverride;
@@ -25,6 +26,8 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 
@@ -36,6 +39,8 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 public final class ConfigLogicGameTest implements FabricClientGameTest {
 	private static final UUID ALEX = UUID.fromString("00000000-0000-0000-0000-000000000001");
 	private static final UUID STEVE = UUID.fromString("00000000-0000-0000-0000-000000000002");
+	/** Size of the icon rendered from {@code art/icon.svg}. */
+	private static final int ICON_SIZE = 512;
 
 	@Override
 	public void runTest(final ClientGameTestContext context) {
@@ -47,6 +52,7 @@ public final class ConfigLogicGameTest implements FabricClientGameTest {
 			checkIncompleteAndBrokenFiles(directory);
 			checkChangeListener(directory.resolve("listener.json"));
 			checkTranslations();
+			checkIcon();
 		} catch (IOException e) {
 			throw new AssertionError(e);
 		}
@@ -163,6 +169,21 @@ public final class ConfigLogicGameTest implements FabricClientGameTest {
 			rejected = true;
 		}
 		check(rejected, "a translation key without English text should be rejected");
+	}
+
+	/**
+	 * The icon declared in the mod metadata must be packaged with the mod and be a square image.
+	 */
+	private static void checkIcon() throws IOException {
+		ModContainer mod = FabricLoader.getInstance().getModContainer(NoMovementCheck.MOD_ID).orElseThrow();
+		Optional<String> icon = mod.getMetadata().getIconPath(ICON_SIZE);
+		check(icon.isPresent(), "the mod should declare an icon");
+		Optional<Path> file = mod.findPath(icon.get()).filter(Files::exists);
+		check(file.isPresent(), "the declared icon " + icon.get() + " should be packaged with the mod");
+		try (InputStream stream = Files.newInputStream(file.get()); NativeImage image = NativeImage.read(stream)) {
+			check(image.getWidth() == ICON_SIZE && image.getHeight() == ICON_SIZE,
+					"the icon should be " + ICON_SIZE + " pixels square, got " + image.getWidth() + "x" + image.getHeight());
+		}
 	}
 
 	private static Map<String, String> readLanguage(final String code) throws IOException {

@@ -79,7 +79,8 @@ The name is always written `nomovementcheck`, in one lowercase word: the mod ID,
 ### Implementation
 
 - Language: Java only.
-- Source sets: `src/main` holds everything the server needs (the mod initializer, configuration, command, networking, mixins, and the language files). `src/client` holds the key binding and the settings screen. The client game tests live in `src/gametest`.
+- Source sets: `src/main` holds everything the server needs (the mod initializer, configuration, command, networking, mixins, the language files, and the icon). `src/client` holds the key binding and the settings screen. The client game tests live in `src/gametest`.
+- Icon: `art/icon.svg` is the source and is not packaged. `src/main/resources/assets/nomovementcheck/icon.png` is rendered from it at 512×512 with a transparent background; render it with a browser engine such as Chromium (Playwright), because the SVG uses a mask. Re-render and commit the PNG whenever the SVG changes. The hair clip in the top-right corner is shared with the user's other mods and stays unchanged.
 - The command and the network handlers are thin adapters. Both change settings only through the configuration class.
 - Mixins: prefer the MixinExtras injectors bundled with Fabric Loader (for example `@ModifyExpressionValue` and `@WrapOperation`) over `@Redirect` and `@Overwrite`, to stay compatible with other mods and keep porting work small.
 
