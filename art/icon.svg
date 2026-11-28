@@ -36,7 +36,7 @@
     <!-- clears a gap on both sides of the slash, so the slash reads as lying on top -->
     <mask id="slash-gap" maskUnits="userSpaceOnUse" x="0" y="-50" width="1024" height="1024">
       <rect x="0" y="-50" width="1024" height="1024" fill="#fff"/>
-      <line x1="367" y1="376" x2="732" y2="668" stroke="#000" stroke-width="74" stroke-linecap="round"/>
+      <line x1="225" y1="329" x2="824" y2="640" stroke="#000" stroke-width="74" stroke-linecap="round"/>
     </mask>
 
     <g mask="url(#slash-gap)" fill="none" stroke="#ff4fa0" stroke-linecap="round" stroke-linejoin="round">
@@ -50,10 +50,10 @@
         <path d="M390 520 L330 608 L255 619"/>
       </g>
       <!-- check mark -->
-      <path d="M590 684 L650 744 L794 575" stroke-width="50"/>
+      <path d="M595 615 L655 675 L799 506" stroke-width="50"/>
     </g>
 
-    <!-- slash across both -->
-    <line x1="367" y1="376" x2="732" y2="668" stroke="#ff4fa0" stroke-width="50" stroke-linecap="round"/>
+    <!-- slash across the whole group -->
+    <line x1="225" y1="329" x2="824" y2="640" stroke="#ff4fa0" stroke-width="50" stroke-linecap="round"/>
   </g>
 </svg>
