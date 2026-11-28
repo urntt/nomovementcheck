@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Add a mod icon: a running figure and a check mark, crossed out.
+- List the mod in OneConfig, when it is installed on the client. Its Server Settings button opens the settings screen, like the key binding, which keeps working with and without OneConfig.
 
 ## [2.0.0+26.3] - 2026-11-16
 

@@ -12,7 +12,7 @@ These decisions are settled. Do not deviate from them without the user's explici
 
 ### Minecraft and toolchain
 
-- Development started on Minecraft 26.3 with Java 25. `gradle.properties` is the single source of truth for the mod, Minecraft, Fabric Loader, Loom, Fabric API, and Java versions. `build.gradle`, `fabric.mod.json`, the mixin config, and the CI workflows read them from there; do not restate them elsewhere.
+- Development started on Minecraft 26.3 with Java 25. `gradle.properties` is the single source of truth for the mod, Minecraft, Fabric Loader, Loom, Fabric API, OneConfig, and Java versions. `build.gradle`, `fabric.mod.json`, the mixin config, and the CI workflows read them from there; do not restate them elsewhere.
 - Follow the latest official Fabric template ([FabricMC/fabric-example-mod](https://github.com/FabricMC/fabric-example-mod), also available from the [template generator](https://fabricmc.net/develop/template/)): the `net.fabricmc.fabric-loom` Gradle plugin, Mojang's official names with no `mappings` dependency, and `implementation` (not `modImplementation`) for dependencies. Do not use Yarn.
 - Pin `loom_version` to a release version instead of the template's `-SNAPSHOT`, so builds are reproducible.
 - Target only the latest stable (release) Minecraft version. Updates, fixes, and new features are always developed against it. Snapshots, pre-releases, and release candidates are not supported targets.
@@ -60,8 +60,9 @@ The name is always written `nomovementcheck`, in one lowercase word: the mod ID,
   - `/nomovementcheck enabled [true|false]` and `/nomovementcheck default [true|false]` query or set the two switches.
   - `/nomovementcheck player <targets> [default|true|false]` queries a player's state or sets it to one of three values: `default` follows the default and removes the override, `true` and `false` set an override. `<targets>` is a game profile argument: player names, including offline players, and selectors such as `@a`.
   - `/nomovementcheck player list` and `/nomovementcheck player clear` list or remove all overrides.
-- Client part: a key binding, unbound by default, asks the server for the settings. The server answers only if the player has permission level 4, and the client then opens the settings screen. Every change made on the screen is sent to the server, which checks the permission again. Without the mod on the server, or without permission, the player only gets an action bar message. Whenever the settings change, the server sends the new state to every online player who has the mod and the permission.
-- The mod has no client-side settings and no client config file.
+- Client part: a key binding, unbound by default, asks the server for the settings. The server answers only if the player has permission level 4, and the client then opens the settings screen. Every change made on the screen is sent to the server, which checks the permission again. Without the mod on the server, or without permission, the player only gets a message: on the action bar, or as a toast while a screen covers it. Whenever the settings change, the server sends the new state to every online player who has the mod and the permission.
+- OneConfig, when installed, lists the mod with a single button that does exactly what the key binding does. The key binding stays a vanilla key binding, so it works with and without OneConfig. Outside of a world the button only says that the player has to join a server.
+- The mod has no client-side settings and writes no client config file of its own. OneConfig keeps an empty file for the mod's entry in its own profile directory.
 
 ### Localization
 
@@ -73,7 +74,8 @@ The name is always written `nomovementcheck`, in one lowercase word: the mod ID,
 
 - Required: Fabric Loader and Fabric API.
 - Configuration is hand-written without a config library: a JSON file in the Fabric config directory, serialized with Gson (bundled with Minecraft). The settings screen uses vanilla widgets.
-- There is no Mod Menu integration: the settings belong to the server, and the key binding is the way to reach them.
+- Optional: OneConfig, declared under `suggests` in `fabric.mod.json`. The mod compiles against OneConfig's config API (`clientCompileOnly`), and only `OneConfigIntegration` refers to it; the client entrypoint loads that class only when OneConfig is installed. The client game tests run with OneConfig's Modrinth release and its runtime dependencies (`localRuntime`).
+- There is no Mod Menu integration: the settings belong to the server, and the key binding or the OneConfig button is the way to reach them.
 - Do not add other dependencies without the user's explicit approval.
 
 ### Implementation
@@ -86,7 +88,7 @@ The name is always written `nomovementcheck`, in one lowercase word: the mod ID,
 
 ### Testing
 
-- The client game tests in `src/gametest` start Minecraft, connect to a dedicated server running in the same process, and check that each removed movement check stops affecting exempt players while still affecting everyone else. They also cover the command, the permission rules, the key binding, the settings screen, and the saved configuration. Keep them passing and extend them when behavior changes.
+- The client game tests in `src/gametest` start Minecraft, connect to a dedicated server running in the same process, and check that each removed movement check stops affecting exempt players while still affecting everyone else. They also cover the command, the permission rules, the key binding, the OneConfig button, the settings screen, and the saved configuration. Keep them passing and extend them when behavior changes.
 - After porting to a new Minecraft version, run the client game tests. A successful build does not prove that the mixins still have the intended effect.
 - `README.md` describes how to run them, including on a headless machine.
 

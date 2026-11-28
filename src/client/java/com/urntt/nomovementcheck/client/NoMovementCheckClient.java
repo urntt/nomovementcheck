@@ -9,14 +9,17 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 /**
  * The optional client part: a key that asks the server for its settings and opens the settings screen once the
- * server answers. The server only answers players who are allowed to change the settings.
+ * server answers. The server only answers players who are allowed to change the settings. With OneConfig installed,
+ * a button in OneConfig's mod list does the same.
  */
 public final class NoMovementCheckClient implements ClientModInitializer {
 	public static final String OPEN_SETTINGS_KEY_NAME = "key.nomovementcheck.open_settings";
@@ -25,6 +28,13 @@ public final class NoMovementCheckClient implements ClientModInitializer {
 	public static final Component SERVER_MISSING = Component.translatable("nomovementcheck.message.server_missing");
 	/** Shown when the server refuses to show or change the settings. */
 	public static final Component NO_PERMISSION = Component.translatable("nomovementcheck.message.no_permission");
+	/** Shown when the settings are requested outside of a world, for example from OneConfig on the title screen. */
+	public static final Component NOT_CONNECTED = Component.translatable("nomovementcheck.message.not_connected");
+
+	/** OneConfig's mod ID, used to load the OneConfig integration only when OneConfig is installed. */
+	public static final String ONECONFIG_MOD_ID = "oneconfig";
+	/** Identifies the toast that shows these messages while a screen is open. */
+	public static final SystemToast.SystemToastId MESSAGE_TOAST = new SystemToast.SystemToastId();
 
 	/** Whether the key was pressed and the server has not answered yet. Only used on the client thread. */
 	private static boolean awaitingSettings;
@@ -42,6 +52,11 @@ public final class NoMovementCheckClient implements ClientModInitializer {
 			}
 		});
 
+		// Only this branch touches the integration class, which is the only one that refers to OneConfig.
+		if (FabricLoader.getInstance().isModLoaded(ONECONFIG_MOD_ID)) {
+			OneConfigIntegration.register();
+		}
+
 		ClientPlayNetworking.registerGlobalReceiver(NoMovementCheckPayloads.Settings.TYPE,
 				(payload, context) -> onSettings(context.client(), payload));
 		ClientPlayNetworking.registerGlobalReceiver(NoMovementCheckPayloads.Denied.TYPE,
@@ -52,13 +67,18 @@ public final class NoMovementCheckClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> client.execute(() -> awaitingSettings = false));
 	}
 
-	private static void requestSettings(final Minecraft client) {
-		if (client.player == null) {
+	/**
+	 * Asks the server for its settings. The settings screen opens once the server answers, on top of the screen
+	 * that is open at that time.
+	 */
+	public static void requestSettings(final Minecraft client) {
+		if (client.player == null || client.getConnection() == null) {
+			showMessage(client, NOT_CONNECTED);
 			return;
 		}
 
 		if (!ClientPlayNetworking.canSend(NoMovementCheckPayloads.RequestSettings.TYPE)) {
-			client.player.sendOverlayMessage(SERVER_MISSING);
+			showMessage(client, SERVER_MISSING);
 			return;
 		}
 
@@ -84,8 +104,17 @@ public final class NoMovementCheckClient implements ClientModInitializer {
 		if (client.gui.screen() instanceof NoMovementCheckScreen screen) {
 			screen.onClose();
 		}
-		if (client.player != null) {
-			client.player.sendOverlayMessage(NO_PERMISSION);
+		showMessage(client, NO_PERMISSION);
+	}
+
+	/**
+	 * Shows a message on the action bar while the player is in the game, and as a toast while a screen covers it.
+	 */
+	private static void showMessage(final Minecraft client, final Component message) {
+		if (client.player != null && client.gui.screen() == null) {
+			client.player.sendOverlayMessage(message);
+		} else {
+			SystemToast.addOrUpdate(client.gui.toastManager(), MESSAGE_TOAST, Component.literal(NoMovementCheck.MOD_ID), message);
 		}
 	}
 

@@ -36,7 +36,7 @@ These parts of vanilla stay as they are for everyone:
 2. Download the jar from this repository's [Releases](https://github.com/urntt/nomovementcheck/releases) page. Each release supports a single Minecraft version, shown after the `+` in its version number. For example, `1.0.0+26.3` is for Minecraft 26.3.
 3. Put the jar into the server's `mods` folder.
 
-To use the settings screen, also put the jar and Fabric API into the `mods` folder of your client. The mod works the same way in singleplayer and on LAN worlds.
+To use the settings screen, also put the jar and Fabric API into the `mods` folder of your client. [OneConfig](https://modrinth.com/mod/oneconfig) is optional on the client: when installed, it lists the mod too. The mod works the same way in singleplayer and on LAN worlds.
 
 ## Usage
 
@@ -74,6 +74,8 @@ The command requires permission level 4 (server owners and the server console).
 On a client that has the mod, bind the **Open Settings** key under **nomovementcheck** in **Options → Controls → Key Binds**. It is unbound by default.
 
 Pressing the key opens the settings screen if you have permission level 4 on the server. The screen changes the same settings as the command, shows every online player, and lets you add offline players by name. Without the permission, or on a server that does not run the mod, you get a message instead.
+
+With OneConfig installed, nomovementcheck also appears in OneConfig's mod list. Its **Server Settings** button does the same as the key: it opens the settings screen of the server you are playing on. The key binding keeps working as before.
 
 ### Configuration file
 

@@ -6,6 +6,7 @@ import static com.urntt.nomovementcheck.gametest.TestSupport.check;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.urntt.nomovementcheck.NoMovementCheck;
 import com.urntt.nomovementcheck.client.NoMovementCheckClient;
+import com.urntt.nomovementcheck.client.OneConfigIntegration;
 import com.urntt.nomovementcheck.client.screen.NoMovementCheckScreen;
 import com.urntt.nomovementcheck.config.NoMovementCheckConfig;
 import com.urntt.nomovementcheck.config.NoMovementCheckConfig.PlayerOverride;
@@ -21,6 +22,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -31,12 +33,15 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.players.NameAndId;
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager;
+import org.polyfrost.oneconfig.api.config.v1.Tree;
 
 /**
  * Checks the settings on a dedicated server: the defaults of a fresh installation, the command and its permission
@@ -47,6 +52,8 @@ import net.minecraft.server.players.NameAndId;
 @SuppressWarnings("UnstableApiUsage")
 public final class SettingsGameTest implements FabricClientGameTest {
 	private static final String COMMAND = NoMovementCheck.MOD_ID;
+	/** Time a toast needs to slide in. */
+	private static final int TOAST_TICKS = 20;
 	private static final MouseButtonInfo LEFT_CLICK = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0);
 	/** A player who is not online. The server knows the name, as it would if the player had joined before. */
 	private static final NameAndId ALEX = new NameAndId(UUID.fromString("00000000-0000-0000-0000-000000000001"), "Alex");
@@ -70,6 +77,8 @@ public final class SettingsGameTest implements FabricClientGameTest {
 			settingsKey.setKey(InputConstants.getKey("key.keyboard.j"));
 			KeyMapping.resetMapping();
 		});
+
+		this.checkOneConfigWithoutWorld();
 
 		try (TestDedicatedServerContext server = context.worldBuilder().createServer();
 				TestDedicatedServerConnection connection = server.connect()) {
@@ -130,6 +139,44 @@ public final class SettingsGameTest implements FabricClientGameTest {
 		check(this.isExempt(), "enabling the mod should make players without their own setting exempt");
 		this.runAsPlayer(COMMAND + " enabled false");
 		check(!this.isExempt(), "disabling the mod should end every exemption");
+
+		this.context.runOnClient(client -> oneConfigButton().run());
+		this.sync();
+		this.context.waitForScreen(NoMovementCheckScreen.class);
+		this.context.runOnClient(client -> client.gui.screen().onClose());
+		check(!this.isSettingsScreenOpen(), "closing the screen opened from OneConfig should return to the game");
+	}
+
+	/**
+	 * The development client runs with OneConfig, so its entry must be registered. Outside of a world the button
+	 * can only say that the player has to join a server.
+	 */
+	private void checkOneConfigWithoutWorld() {
+		check(FabricLoader.getInstance().isModLoaded(NoMovementCheckClient.ONECONFIG_MOD_ID),
+				"the client game tests should run with OneConfig");
+		Tree tree = this.onClient(client -> ConfigManager.active().get(OneConfigIntegration.ID));
+		check(tree != null, "OneConfig should list the mod");
+		check(tree.getProp(OneConfigIntegration.OPEN_SETTINGS_BUTTON) != null, "OneConfig should show the settings button");
+
+		this.context.runOnClient(client -> client.gui.toastManager().clear());
+		this.context.runOnClient(client -> oneConfigButton().run());
+		this.context.waitTick();
+		check(this.onClient(client -> client.gui.toastManager().getToast(SystemToast.class, NoMovementCheckClient.MESSAGE_TOAST) != null),
+				"outside of a world the OneConfig button should explain that the player has to join a server");
+		check(!this.isSettingsScreenOpen(), "the settings screen should not open outside of a world");
+		// Let the toast slide in.
+		this.context.waitTicks(TOAST_TICKS);
+		this.context.takeScreenshot("nomovementcheck-oneconfig-not-connected");
+	}
+
+	/**
+	 * The action OneConfig runs when the settings button is clicked. Call it on the client thread.
+	 */
+	private static Runnable oneConfigButton() {
+		Runnable action = ConfigManager.active().get(OneConfigIntegration.ID)
+				.getProp(OneConfigIntegration.OPEN_SETTINGS_BUTTON)
+				.getMetadata("runnable");
+		return Objects.requireNonNull(action, "the OneConfig button should have an action");
 	}
 
 	private void checkSettingsScreen(final KeyMapping settingsKey) {

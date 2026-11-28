@@ -4,6 +4,23 @@ plugins {
 
 version = "${project.mod_version}+${project.minecraft_version}"
 
+repositories {
+	maven {
+		name = 'Polyfrost'
+		url = 'https://repo.polyfrost.org/releases'
+		content {
+			includeGroupAndSubgroups 'org.polyfrost'
+		}
+	}
+	maven {
+		name = 'Modrinth'
+		url = 'https://api.modrinth.com/maven'
+		content {
+			includeGroup 'maven.modrinth'
+		}
+	}
+}
+
 loom {
 	splitEnvironmentSourceSets()
 
@@ -31,6 +48,21 @@ dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// OneConfig is optional: compile against its config API, and load it only in the development client,
+	// where the client game tests use it.
+	def oneConfigApi = [
+		"org.polyfrost.oneconfig:config:${project.oneconfig_version}",
+		"org.polyfrost.oneconfig:config-impl:${project.oneconfig_version}",
+	]
+	oneConfigApi.each { api ->
+		clientCompileOnly(api) { transitive = false }
+		gametestCompileOnly(api) { transitive = false }
+	}
+	// These are the released mods, which bundle their own libraries.
+	localRuntime "maven.modrinth:oneconfig:${project.oneconfig_modrinth_version}"
+	localRuntime "maven.modrinth:polycompose:${project.polycompose_modrinth_version}"
+	localRuntime("net.fabricmc:fabric-language-kotlin:${project.fabric_language_kotlin_version}") { transitive = false }
 }
 
 def javaVersion = project.java_version as int
@@ -42,6 +74,7 @@ def resourceProperties = [
 	loader_version: project.loader_version,
 	fabric_api_version: project.fabric_api_version,
 	java_version: project.java_version,
+	oneconfig_version: project.oneconfig_version,
 ]
 
 processResources {
