@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- OneConfig's "Open original menu" for the mod opens the settings screen, like its Server Settings button.
+
+### Changed
+
+- Update to Minecraft 26.4. OneConfig support needs OneConfig 1.11.2 or newer.
+
+### Fixed
+
+- OneConfig keeps its file for the mod as `config/nomovementcheck-oneconfig.json`. The file `config/nomovementcheck` it created before holds nothing and can be deleted.
+
 ## [2.1.0+26.3] - 2026-11-28
 
 ### Added

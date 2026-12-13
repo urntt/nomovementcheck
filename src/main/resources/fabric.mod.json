@@ -21,6 +21,9 @@
 		],
 		"client": [
 			"com.urntt.nomovementcheck.client.NoMovementCheckClient"
+		],
+		"oneconfig:config": [
+			"com.urntt.nomovementcheck.client.compat.oneconfig.OneConfigIntegration"
 		]
 	},
 	"mixins": [

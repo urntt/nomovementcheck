@@ -3,7 +3,8 @@
 	"package": "com.urntt.nomovementcheck.mixin",
 	"compatibilityLevel": "JAVA_${java_version}",
 	"mixins": [
-		"ServerGamePacketListenerImplMixin"
+		"ServerGamePacketListenerImplMixin",
+		"ServerPlayerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

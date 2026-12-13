@@ -4,13 +4,15 @@ import static com.urntt.nomovementcheck.gametest.TestSupport.LOGGER;
 import static com.urntt.nomovementcheck.gametest.TestSupport.check;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.brigadier.ParseResults;
 import com.urntt.nomovementcheck.NoMovementCheck;
 import com.urntt.nomovementcheck.client.NoMovementCheckClient;
-import com.urntt.nomovementcheck.client.OneConfigIntegration;
+import com.urntt.nomovementcheck.client.OneConfigBridge;
 import com.urntt.nomovementcheck.client.screen.NoMovementCheckScreen;
 import com.urntt.nomovementcheck.config.NoMovementCheckConfig;
 import com.urntt.nomovementcheck.config.NoMovementCheckConfig.PlayerOverride;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -18,6 +20,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
@@ -36,12 +39,11 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.players.NameAndId;
-import org.polyfrost.oneconfig.api.config.v1.ConfigManager;
-import org.polyfrost.oneconfig.api.config.v1.Tree;
 
 /**
  * Checks the settings on a dedicated server: the defaults of a fresh installation, the command and its permission
@@ -54,6 +56,8 @@ public final class SettingsGameTest implements FabricClientGameTest {
 	private static final String COMMAND = NoMovementCheck.MOD_ID;
 	/** Time a toast needs to slide in. */
 	private static final int TOAST_TICKS = 20;
+	/** Time OneConfig may take to write its file for the mod's entry. */
+	private static final int ONECONFIG_FILE_TICKS = 100;
 	private static final MouseButtonInfo LEFT_CLICK = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0);
 	/** A player who is not online. The server knows the name, as it would if the player had joined before. */
 	private static final NameAndId ALEX = new NameAndId(UUID.fromString("00000000-0000-0000-0000-000000000001"), "Alex");
@@ -78,7 +82,7 @@ public final class SettingsGameTest implements FabricClientGameTest {
 			KeyMapping.resetMapping();
 		});
 
-		this.checkOneConfigWithoutWorld();
+		this.checkOneConfigOutsideOfWorld();
 
 		try (TestDedicatedServerContext server = context.worldBuilder().createServer();
 				TestDedicatedServerConnection connection = server.connect()) {
@@ -140,7 +144,15 @@ public final class SettingsGameTest implements FabricClientGameTest {
 		this.runAsPlayer(COMMAND + " enabled false");
 		check(!this.isExempt(), "disabling the mod should end every exemption");
 
-		this.context.runOnClient(client -> oneConfigButton().run());
+		if (isOneConfigInstalled()) {
+			// The button on the mod's page and OneConfig's "Open original menu" both open the settings screen.
+			this.openSettingsFromOneConfig(OneConfigEntry::settingsButton);
+			this.openSettingsFromOneConfig(OneConfigEntry::originalScreen);
+		}
+	}
+
+	private void openSettingsFromOneConfig(final Supplier<Runnable> action) {
+		this.context.runOnClient(client -> action.get().run());
 		this.sync();
 		this.context.waitForScreen(NoMovementCheckScreen.class);
 		this.context.runOnClient(client -> client.gui.screen().onClose());
@@ -148,35 +160,46 @@ public final class SettingsGameTest implements FabricClientGameTest {
 	}
 
 	/**
-	 * The development client runs with OneConfig, so its entry must be registered. Outside of a world the button
-	 * can only say that the player has to join a server.
+	 * The client game tests run once without OneConfig and once with it. With OneConfig, the mod's entry must be
+	 * registered under its own file name. Outside of a world its button and "Open original menu" can only say that
+	 * the player has to join a server.
 	 */
-	private void checkOneConfigWithoutWorld() {
-		check(FabricLoader.getInstance().isModLoaded(NoMovementCheckClient.ONECONFIG_MOD_ID),
-				"the client game tests should run with OneConfig");
-		Tree tree = this.onClient(client -> ConfigManager.active().get(OneConfigIntegration.ID));
-		check(tree != null, "OneConfig should list the mod");
-		check(tree.getProp(OneConfigIntegration.OPEN_SETTINGS_BUTTON) != null, "OneConfig should show the settings button");
+	private void checkOneConfigOutsideOfWorld() {
+		Path configDir = FabricLoader.getInstance().getConfigDir();
+		Path oneConfigFile = configDir.resolve(OneConfigBridge.CONFIG_FILE_NAME);
+		if (!isOneConfigInstalled()) {
+			check(!OneConfigBridge.isAvailable(), "without OneConfig the mod should not register an entry in it");
+			check(Files.notExists(oneConfigFile), "without OneConfig there should be no file for its entry");
+			LOGGER.info("OneConfig is not installed: skipped the checks of its entry and its buttons");
+			return;
+		}
 
-		this.context.runOnClient(client -> client.gui.toastManager().clear());
-		this.context.runOnClient(client -> oneConfigButton().run());
-		this.context.waitTick();
-		check(this.onClient(client -> client.gui.toastManager().getToast(SystemToast.class, NoMovementCheckClient.MESSAGE_TOAST) != null),
-				"outside of a world the OneConfig button should explain that the player has to join a server");
-		check(!this.isSettingsScreenOpen(), "the settings screen should not open outside of a world");
+		check(OneConfigBridge.isAvailable(), "OneConfig should call the mod's entrypoint");
+		check(this.onClient(client -> OneConfigEntry.isListed()), "OneConfig should list the mod");
+		check(this.onClient(client -> OneConfigEntry.hasSettingsButton()), "OneConfig should show the settings button");
+		this.context.waitFor(client -> Files.exists(oneConfigFile), ONECONFIG_FILE_TICKS);
+		// 2.1.0 named the entry after the mod ID, so OneConfig wrote a file without an extension.
+		check(Files.notExists(configDir.resolve(NoMovementCheck.MOD_ID)), "OneConfig's file should not be named after the mod ID alone");
+		LOGGER.info("OneConfig lists the mod and keeps its entry in {}", configDir.relativize(oneConfigFile));
+
+		this.checkNotConnectedMessage(OneConfigEntry::settingsButton, "the OneConfig button");
+		this.checkNotConnectedMessage(OneConfigEntry::originalScreen, "OneConfig's \"Open original menu\"");
 		// Let the toast slide in.
 		this.context.waitTicks(TOAST_TICKS);
 		this.context.takeScreenshot("nomovementcheck-oneconfig-not-connected");
 	}
 
-	/**
-	 * The action OneConfig runs when the settings button is clicked. Call it on the client thread.
-	 */
-	private static Runnable oneConfigButton() {
-		Runnable action = ConfigManager.active().get(OneConfigIntegration.ID)
-				.getProp(OneConfigIntegration.OPEN_SETTINGS_BUTTON)
-				.getMetadata("runnable");
-		return Objects.requireNonNull(action, "the OneConfig button should have an action");
+	private void checkNotConnectedMessage(final Supplier<Runnable> action, final String description) {
+		this.context.runOnClient(client -> client.gui.toastManager().clear());
+		this.context.runOnClient(client -> action.get().run());
+		this.context.waitTick();
+		check(this.onClient(client -> client.gui.toastManager().getToast(SystemToast.class, NoMovementCheckClient.MESSAGE_TOAST) != null),
+				"outside of a world " + description + " should explain that the player has to join a server");
+		check(!this.isSettingsScreenOpen(), "the settings screen should not open outside of a world");
+	}
+
+	private static boolean isOneConfigInstalled() {
+		return FabricLoader.getInstance().isModLoaded(OneConfigBridge.MOD_ID);
 	}
 
 	private void checkSettingsScreen(final KeyMapping settingsKey) {
@@ -320,8 +343,14 @@ public final class SettingsGameTest implements FabricClientGameTest {
 		this.sync();
 	}
 
+	/** Whether the server sent the command to the client, which it only does for players who may run it. */
 	private boolean clientKnowsCommand() {
-		return this.onClient(client -> client.getConnection().getCommands().getRoot().getChild(COMMAND) != null);
+		return this.onClient(client -> {
+			ClientPacketListener connection = client.getConnection();
+			// Parse only this command: other mods, such as OneConfig, add client commands to the same tree.
+			ParseResults<?> results = connection.commandSuggestions().parse(COMMAND, connection.getSuggestionsProvider()).parseResults();
+			return !results.getContext().getNodes().isEmpty();
+		});
 	}
 
 	private void runAsPlayer(final String command) {

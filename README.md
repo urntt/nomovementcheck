@@ -22,7 +22,7 @@ For the players it applies to, the server no longer:
 - sets back players who move while asleep. The server adopts their position;
 - resets the vehicle of a passenger who moves it without controlling it. The server moves the vehicle.
 
-A single move that is longer than vanilla would ever accept is applied as a teleport: blocks along the way, such as pressure plates, do not take effect.
+A single move that is longer than vanilla would ever accept is applied as a teleport: blocks along the way, such as pressure plates or water that would break a fall, do not take effect.
 
 These parts of vanilla stay as they are for everyone:
 
@@ -75,7 +75,7 @@ On a client that has the mod, bind the **Open Settings** key under **nomovementc
 
 Pressing the key opens the settings screen if you have permission level 4 on the server. The screen changes the same settings as the command, shows every online player, and lets you add offline players by name. Without the permission, or on a server that does not run the mod, you get a message instead.
 
-With OneConfig installed, nomovementcheck also appears in OneConfig's mod list. Its **Server Settings** button does the same as the key: it opens the settings screen of the server you are playing on. The key binding keeps working as before.
+With OneConfig installed, nomovementcheck also appears in OneConfig's mod list. Its **Server Settings** button does the same as the key: it opens the settings screen of the server you are playing on. OneConfig's **Open original menu** for the mod does the same. The key binding keeps working as before.
 
 ### Configuration file
 
@@ -109,15 +109,19 @@ Build the mod:
 
 The jar is written to `build/libs/`.
 
-Run the client game tests:
+Run the client game tests, once without OneConfig and once with it:
 
 ```bash
 ./gradlew runClientGameTest
 ```
 
-They start Minecraft together with a dedicated server and connect to it. For each movement check, the client cheats the way a modified client would, and the tests verify that the server reacts as vanilla does while the mod does not apply to the player and accepts the movement while it does. They also cover the command, the permission level, the key binding, the settings screen, and the saved configuration.
+```bash
+./gradlew runClientGameTest -PoneConfigRuntime=true
+```
 
-The game tests need a display. On a headless Linux machine, run them under Xvfb. Xvfb offers no sRGB-capable OpenGL visuals, so install Mesa's Vulkan driver (`mesa-vulkan-drivers` on Ubuntu) for the game to fall back to:
+They start Minecraft together with a dedicated server and connect to it. For each movement check, the client cheats the way a modified client would, and the tests verify that the server reacts as vanilla does while the mod does not apply to the player and accepts the movement while it does. They also cover the command, the permission level, the key binding, the settings screen, and the saved configuration. With `-PoneConfigRuntime=true`, the development client and the tests run with OneConfig, and the tests also check the mod's entry in it. With OneConfig loaded, a failing test does not close the game, so stop the run if it does not finish.
+
+The game tests need a display. On a headless Linux machine, run them under Xvfb. Xvfb offers no sRGB-capable OpenGL visuals, so install Mesa's Vulkan driver (`mesa-vulkan-drivers` on Ubuntu) for the game to fall back to. It renders on the CPU, which the game only accepts with the system property `renderpearl.vulkan.allowcpudevice`; `build.gradle` sets it for the client game test run:
 
 ```bash
 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest

@@ -40,7 +40,7 @@ The name is always written `nomovementcheck`, in one lowercase word: the mod ID,
 
 ### Scope and behavior
 
-- Server-side with an optional client part: `fabric.mod.json` declares `"environment": "*"`. The mod must work on a dedicated server with unmodified clients, and also in singleplayer and on LAN worlds. Only the `main` and `client` entrypoints are used.
+- Server-side with an optional client part: `fabric.mod.json` declares `"environment": "*"`. The mod must work on a dedicated server with unmodified clients, and also in singleplayer and on LAN worlds. Only the `main` and `client` entrypoints are used, plus OneConfig's `oneconfig:config` entrypoint, which OneConfig calls only when it is installed.
 - A player is *exempt* when `enabled && (the player has an override ? that override : default)`. Only exempt players are affected; everyone else keeps vanilla behavior exactly.
 - For exempt players the mod removes every check in `ServerGamePacketListenerImpl` that rejects, corrects, or punishes client-reported movement:
   - The speed checks for players and vehicles ("moved too quickly").
@@ -50,7 +50,7 @@ The name is always written `nomovementcheck`, in one lowercase word: the mod ID,
   - The kicks for non-finite coordinates and unexpected teleport confirmations. Such a packet is dropped instead, because it cannot be applied.
   - The setback for moving while asleep. The server adopts the reported position. Vanilla announces the bed position with a regular teleport when a player falls asleep, so the server only sees positions the client sent after it knew about the bed.
   - The vehicle reset for a passenger that does not control its vehicle. The server moves the vehicle to the reported position.
-- A single packet that moves an exempt player or vehicle further than the vanilla speed limit is applied as a teleport: the server skips the path simulation (`move`), whose collision sweep covers the whole displacement and would stall the server for long distances. Movement within the vanilla limit is simulated exactly as in vanilla.
+- A single packet that moves an exempt player or vehicle further than the vanilla speed limit is applied as a teleport: the server skips the path simulation (`move`) and the sweep of the blocks along a falling player's path that reset the fall distance (`ServerPlayer.fallDamageResettingHack`). Both cover the whole displacement and would stall the server for long distances. Movement within the vanilla limit is simulated exactly as in vanilla.
 - These stay vanilla for everyone: the coordinate range (X/Z ±30,000,000 and Y ±20,000,000; values beyond are clamped, not punished), ignoring movement until a server-initiated teleport is confirmed, ignoring movement until the client has finished loading, and ignoring a passenger's own position packets.
 - Only movement validation is in scope. Reach checks, interaction checks, and other anti-cheat topics must not be added here.
 - Defaults on a fresh installation: `enabled` is `false`, `default` is `true`, and there are no player overrides. Installing the mod changes nothing until an operator enables it.
@@ -61,8 +61,8 @@ The name is always written `nomovementcheck`, in one lowercase word: the mod ID,
   - `/nomovementcheck player <targets> [default|true|false]` queries a player's state or sets it to one of three values: `default` follows the default and removes the override, `true` and `false` set an override. `<targets>` is a game profile argument: player names, including offline players, and selectors such as `@a`.
   - `/nomovementcheck player list` and `/nomovementcheck player clear` list or remove all overrides.
 - Client part: a key binding, unbound by default, asks the server for the settings. The server answers only if the player has permission level 4, and the client then opens the settings screen. Every change made on the screen is sent to the server, which checks the permission again. Without the mod on the server, or without permission, the player only gets a message: on the action bar, or as a toast while a screen covers it. Whenever the settings change, the server sends the new state to every online player who has the mod and the permission.
-- OneConfig, when installed, lists the mod with a single button that does exactly what the key binding does. The key binding stays a vanilla key binding, so it works with and without OneConfig. Outside of a world the button only says that the player has to join a server.
-- The mod has no client-side settings and writes no client config file of its own. OneConfig keeps an empty file for the mod's entry in its own profile directory.
+- OneConfig, when installed, lists the mod with a single button that does exactly what the key binding does, and so does OneConfig's "Open original menu" for the mod. The key binding stays a vanilla key binding, so it works with and without OneConfig. Outside of a world both only say that the player has to join a server.
+- The mod has no client-side settings and writes no client config file of its own. OneConfig keeps an empty file for the mod's entry, `config/nomovementcheck-oneconfig.json`, next to the server's `config/nomovementcheck.json`; its name must stay distinct from the mod's own file.
 
 ### Localization
 
@@ -74,7 +74,7 @@ The name is always written `nomovementcheck`, in one lowercase word: the mod ID,
 
 - Required: Fabric Loader and Fabric API.
 - Configuration is hand-written without a config library: a JSON file in the Fabric config directory, serialized with Gson (bundled with Minecraft). The settings screen uses vanilla widgets.
-- Optional: OneConfig, declared under `suggests` in `fabric.mod.json`. The mod compiles against OneConfig's config API (`clientCompileOnly`), and only `OneConfigIntegration` refers to it; the client entrypoint loads that class only when OneConfig is installed. The client game tests run with OneConfig's Modrinth release and its runtime dependencies (`localRuntime`).
+- Optional: OneConfig, declared under `suggests` in `fabric.mod.json`. The mod compiles against OneConfig's config API (`clientCompileOnly`). Only the package `com.urntt.nomovementcheck.client.compat.oneconfig` refers to OneConfig; the rest of the mod uses `OneConfigBridge`, which does not. With `-PoneConfigRuntime=true`, the development client and the client game tests run with OneConfig's Modrinth release and its runtime dependencies (`localRuntime`). `oneconfig_version` and the three Modrinth version ids in `gradle.properties` are updated together. If OneConfig has no build for a new Minecraft version yet, ask the user whether to port without it; then leave the ids empty and make `-PoneConfigRuntime=true` fail with a message.
 - There is no Mod Menu integration: the settings belong to the server, and the key binding or the OneConfig button is the way to reach them.
 - Do not add other dependencies without the user's explicit approval.
 
@@ -88,13 +88,14 @@ The name is always written `nomovementcheck`, in one lowercase word: the mod ID,
 
 ### Testing
 
-- The client game tests in `src/gametest` start Minecraft, connect to a dedicated server running in the same process, and check that each removed movement check stops affecting exempt players while still affecting everyone else. They also cover the command, the permission rules, the key binding, the OneConfig button, the settings screen, and the saved configuration. Keep them passing and extend them when behavior changes.
+- The client game tests in `src/gametest` start Minecraft, connect to a dedicated server running in the same process, and check that each removed movement check stops affecting exempt players while still affecting everyone else. They also cover the command, the permission rules, the key binding, the OneConfig entry, the settings screen, and the saved configuration. Keep them passing and extend them when behavior changes.
+- Run them twice: without OneConfig, and with it (`-PoneConfigRuntime=true`). The OneConfig checks run only when it is installed, and only `OneConfigEntry` in `src/gametest` refers to OneConfig. With OneConfig loaded, a failing test does not end the game, so always run them under a timeout.
 - After porting to a new Minecraft version, run the client game tests. A successful build does not prove that the mixins still have the intended effect.
 - `README.md` describes how to run them, including on a headless machine.
 
 ### CI, releases, and changelog
 
-- GitHub Actions (`.github/workflows/build.yml`) builds the project and runs the client game tests on every push and pull request.
+- GitHub Actions (`.github/workflows/build.yml`) builds the project and runs the client game tests on every push and pull request, once without and once with OneConfig. Both workflows cache Gradle's dependencies, keyed on the Gradle files and `gradle.properties` without `mod_version`, because Maven Central rate-limits GitHub's runners.
 - Maintain `CHANGELOG.md` following [Keep a Changelog](https://keepachangelog.com/). Record every user-visible change under `Unreleased` in the same change that introduces it.
 - `.github/workflows/release.yml` builds the mod and publishes a GitHub Release for the project version, with the jar attached and the matching `CHANGELOG.md` section as release notes. It runs when a tag `v<version>` (for example `v1.0.0+26.3`) is pushed, or when started manually on a branch, in which case it creates that tag on the branch's latest commit. It fails if a pushed tag does not match the project version, if the changelog has no section for the version, or if the release already exists.
 - Release only when the user asks. To release, set `mod_version` in `gradle.properties`, rename `Unreleased` in `CHANGELOG.md` to `[<version>] - <YYYY-MM-DD>` above a new empty `Unreleased` section, commit, and push. Then start the release workflow on `main`. Claude Code cloud sessions cannot push tags, so start the workflow through the GitHub Actions API instead.

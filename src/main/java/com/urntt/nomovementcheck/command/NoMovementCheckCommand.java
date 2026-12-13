@@ -1,7 +1,6 @@
 package com.urntt.nomovementcheck.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.urntt.nomovementcheck.NoMovementCheck;
 import com.urntt.nomovementcheck.config.NoMovementCheckConfig;
 import com.urntt.nomovementcheck.config.NoMovementCheckConfig.PlayerOverride;
@@ -12,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -33,12 +33,12 @@ public final class NoMovementCheckCommand {
 				.executes(context -> showStatus(context.getSource()))
 				.then(Commands.literal("enabled")
 						.executes(context -> queryEnabled(context.getSource()))
-						.then(Commands.argument(VALUE, BoolArgumentType.bool())
-								.executes(context -> setEnabled(context.getSource(), BoolArgumentType.getBool(context, VALUE)))))
+						.then(Commands.argument(VALUE, BooleanArgument.bool())
+								.executes(context -> setEnabled(context.getSource(), BooleanArgument.getBool(context, VALUE)))))
 				.then(Commands.literal("default")
 						.executes(context -> queryDefault(context.getSource()))
-						.then(Commands.argument(VALUE, BoolArgumentType.bool())
-								.executes(context -> setDefault(context.getSource(), BoolArgumentType.getBool(context, VALUE)))))
+						.then(Commands.argument(VALUE, BooleanArgument.bool())
+								.executes(context -> setDefault(context.getSource(), BooleanArgument.getBool(context, VALUE)))))
 				.then(Commands.literal("player")
 						// The literals win over a player who happens to be called "list" or "clear"; a selector
 						// such as @a[name=list] still reaches that player.

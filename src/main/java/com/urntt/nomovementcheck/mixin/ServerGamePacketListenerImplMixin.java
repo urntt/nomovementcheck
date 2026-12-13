@@ -216,6 +216,6 @@ public abstract class ServerGamePacketListenerImplMixin {
 
 	@Unique
 	private boolean nomovementcheck$isTeleport(final Vec3 delta) {
-		return this.nomovementcheck$isExempt() && delta.lengthSqr() > NoMovementCheck.MAX_SIMULATED_DISTANCE_SQR;
+		return NoMovementCheck.isTeleport(this.player, delta);
 	}
 }

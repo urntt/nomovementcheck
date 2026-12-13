@@ -9,7 +9,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
@@ -19,7 +18,7 @@ import net.minecraft.resources.Identifier;
 /**
  * The optional client part: a key that asks the server for its settings and opens the settings screen once the
  * server answers. The server only answers players who are allowed to change the settings. With OneConfig installed,
- * a button in OneConfig's mod list does the same.
+ * a button on the mod's page in OneConfig does the same ({@link OneConfigBridge}).
  */
 public final class NoMovementCheckClient implements ClientModInitializer {
 	public static final String OPEN_SETTINGS_KEY_NAME = "key.nomovementcheck.open_settings";
@@ -31,8 +30,6 @@ public final class NoMovementCheckClient implements ClientModInitializer {
 	/** Shown when the settings are requested outside of a world, for example from OneConfig on the title screen. */
 	public static final Component NOT_CONNECTED = Component.translatable("nomovementcheck.message.not_connected");
 
-	/** OneConfig's mod ID, used to load the OneConfig integration only when OneConfig is installed. */
-	public static final String ONECONFIG_MOD_ID = "oneconfig";
 	/** Identifies the toast that shows these messages while a screen is open. */
 	public static final SystemToast.SystemToastId MESSAGE_TOAST = new SystemToast.SystemToastId();
 
@@ -51,11 +48,6 @@ public final class NoMovementCheckClient implements ClientModInitializer {
 				requestSettings(client);
 			}
 		});
-
-		// Only this branch touches the integration class, which is the only one that refers to OneConfig.
-		if (FabricLoader.getInstance().isModLoaded(ONECONFIG_MOD_ID)) {
-			OneConfigIntegration.register();
-		}
 
 		ClientPlayNetworking.registerGlobalReceiver(NoMovementCheckPayloads.Settings.TYPE,
 				(payload, context) -> onSettings(context.client(), payload));
