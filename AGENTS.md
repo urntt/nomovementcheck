@@ -117,6 +117,7 @@ The name is always written `nomovementcheck`, in one lowercase word: the mod ID,
 
 - Communicate with the user in Chinese, including explanations, progress updates, and user-facing planning.
 - Use English for development artifacts, including source code, comments, docstrings, documentation, READMEs, Git branch names, commit messages, and other deliverables intended to live in the repository.
+- As an exception, `README.md` may include a Simplified Chinese translation alongside the English text.
 
 ## Git
 

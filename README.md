@@ -1,5 +1,9 @@
 # nomovementcheck
 
+## English
+
+English | [中文](#中文)
+
 A simple server-side Fabric mod for Minecraft: Java Edition that makes the server completely trust the client on movement and position.
 
 For the players it applies to, the server accepts every position and movement the client reports. It never sets them back or kicks them because of how they moved. Players who are not covered keep the vanilla checks unchanged.
@@ -130,5 +134,142 @@ xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest
 Screenshots taken by the tests are saved to `build/run/clientGameTest/screenshots/`.
 
 ## License
+
+[MIT](LICENSE)
+
+## 中文
+
+[English](#english) | 中文
+
+一个让服务器在移动和位置上完全信任客户端的简单 Fabric 服务端模组，适用于 Minecraft: Java Edition。
+
+对于该模组适用的玩家，服务器会接受客户端报告的每一个位置和每一次移动，永远不会因为他们的移动方式而把他们拉回或踢出。不在适用范围内的玩家仍然保留原版的检查，不受任何影响。
+
+客户端不需要安装该模组。在客户端上也安装它，可以为服务器管理员添加一个设置界面。
+
+## 警告
+
+该模组适用的玩家可以使用修改过的客户端飞行、穿过方块、以任意速度移动和传送，而服务器不会阻止。请只为你信任的玩家启用它。
+
+## 移除的检查
+
+对于该模组适用的玩家，服务器不再会：
+
+- 把移动过快的玩家或载具拉回；
+- 把报告的位置与服务器自身模拟结果不同（“moved wrongly”）或移动进方块的玩家或载具拉回；
+- 因为玩家在步行或乘坐载具时悬空而将其踢出；
+- 因为玩家在一个游戏刻内发送了多个位置而将其踢出；
+- 因为玩家发送了不是数字的位置，或者服务器并未在等待的传送确认而将其踢出。这些数据包会被忽略；
+- 把睡觉时移动的玩家拉回。服务器会采用他们的位置；
+- 在乘客没有控制载具却移动了载具时重置载具。服务器会移动该载具。
+
+如果单次移动的距离超过了原版在任何情况下都会接受的范围，这次移动会被当作传送处理：沿途的方块（例如压力板，或可以缓冲摔落的水）都不会生效。
+
+原版的以下部分对所有人保持不变：
+
+- 坐标范围。超出 X/Z ±30,000,000 或 Y ±20,000,000 的位置会被限制在这个范围内。
+- 由服务器发起的传送，例如 `/tp`、末影珍珠、传送门和重生。在客户端确认传送之前，服务器会忽略移动。
+- 所有与移动无关的内容，例如触及距离检查和交互检查。
+
+## 安装
+
+1. 在服务器上安装 [Fabric Loader](https://fabricmc.net/use/) 和 [Fabric API](https://modrinth.com/mod/fabric-api)。
+2. 从仓库的[发布页](https://github.com/urntt/nomovementcheck/releases)下载模组。每个模组版本都支持一个特定的 Minecraft 版本（模组版本号中加号后面那部分就对应这个版本的模组支持的 Minecraft 版本，比如模组版本 `1.0.0+26.3` 对应 Minecraft 26.3）。
+3. 将下载的模组 jar 放进服务器的 `mods` 文件夹。
+
+如需使用设置界面，还需要把模组 jar 和 Fabric API 放进你客户端的 `mods` 文件夹。客户端上可选安装 [OneConfig](https://modrinth.com/mod/oneconfig)，安装后，OneConfig 中也会列出该模组。该模组在单人游戏和局域网世界中的工作方式相同。
+
+## 使用
+
+在管理员启用之前，该模组不会起任何作用。启用后，它默认适用于所有玩家。
+
+该模组是否适用于某个玩家由三项设置决定：
+
+| 设置 | 说明 | 默认值 |
+| --- | --- | --- |
+| `enabled` | 开启或关闭整个模组。关闭时，所有玩家都保留原版的检查。 | `false` |
+| `default` | 该模组是否适用于没有单独设置的玩家。 | `true` |
+| 玩家设置 | 每个玩家的设置为 `default`（跟随上面的 `default`）、`true` 或 `false`。`true` 和 `false` 会覆盖该玩家的默认值。 | `default` |
+
+例如，如果只想信任少数几个玩家，可以把 `default` 设为 `false`，再把这些玩家设为 `true`。如果想信任除少数几个玩家以外的所有人，可以让 `default` 保持为 `true`，再把这些玩家设为 `false`。
+
+### 命令
+
+该命令需要 4 级权限（服务器所有者和服务器控制台）。
+
+| 命令 | 效果 |
+| --- | --- |
+| `/nomovementcheck` | 显示当前设置。 |
+| `/nomovementcheck enabled [true\|false]` | 显示或设置 `enabled`。 |
+| `/nomovementcheck default [true\|false]` | 显示或设置 `default`。 |
+| `/nomovementcheck player <targets>` | 显示适用于这些玩家的设置。 |
+| `/nomovementcheck player <targets> default` | 让这些玩家跟随 `default`，并移除他们的单独设置。 |
+| `/nomovementcheck player <targets> true\|false` | 为这些玩家添加单独设置。 |
+| `/nomovementcheck player list` | 列出所有有单独设置的玩家。 |
+| `/nomovementcheck player clear` | 移除所有玩家的单独设置。 |
+
+`<targets>` 接受玩家名（包括不在线的玩家）和 `@a` 等选择器。
+
+### 设置界面
+
+在安装了该模组的客户端上，在**选项 → 按键控制 → 按键绑定**中的 **nomovementcheck** 分类下绑定**打开设置**按键。该按键默认未绑定。
+
+如果你在服务器上拥有 4 级权限，按下该按键会打开设置界面。设置界面修改的设置与命令相同，会显示所有在线玩家，并且可以按名称添加不在线的玩家。如果没有该权限，或者服务器没有运行该模组，你会收到一条提示信息。
+
+安装了 OneConfig 后，nomovementcheck 也会出现在 OneConfig 的模组列表中。它的**服务器设置**按钮与按键的作用相同：打开你当前所在服务器的设置界面。OneConfig 中该模组的 **Open original menu** 也有同样的作用。按键绑定仍然照常可用。
+
+### 配置文件
+
+每次设置发生变化时，设置都会保存到服务器上的 `config/nomovementcheck.json`：
+
+```json
+{
+  "enabled": true,
+  "default": false,
+  "players": [
+    {
+      "uuid": "a8edbef7-b3bd-46a5-89c2-9da6c276ca72",
+      "name": "urntt",
+      "value": true
+    }
+  ]
+}
+```
+
+服务器启动时会读取该文件。玩家通过 `uuid` 识别，`name` 只用于显示。
+
+## 开发
+
+构建模组需要使用 `gradle.properties` 中 `java_version` 指定的 JDK 版本。
+
+构建模组：
+
+```bash
+./gradlew build
+```
+
+生成的 jar 文件位于 `build/libs/`。
+
+运行客户端游戏测试，一次不加载 OneConfig，一次加载 OneConfig：
+
+```bash
+./gradlew runClientGameTest
+```
+
+```bash
+./gradlew runClientGameTest -PoneConfigRuntime=true
+```
+
+测试会同时启动 Minecraft 和一个专用服务器，并连接到该服务器。对于每一项移动检查，客户端都会像修改过的客户端那样作弊，测试会验证：当该模组不适用于玩家时，服务器的反应与原版相同；当该模组适用时，服务器会接受这次移动。测试还会覆盖命令、权限等级、按键绑定、设置界面以及配置文件的保存情况。使用 `-PoneConfigRuntime=true` 时，开发客户端和测试会加载 OneConfig 运行，测试还会检查该模组在 OneConfig 中的条目。加载 OneConfig 时，测试失败不会关闭游戏，因此如果测试一直没有结束，请手动停止运行。
+
+游戏测试需要图形显示环境。在无图形界面的 Linux 机器上，需要通过 Xvfb 运行测试。由于 Xvfb 不提供支持 sRGB 的 OpenGL 图形配置，因此需要安装 Mesa 的 Vulkan 驱动（Ubuntu 上的软件包为 `mesa-vulkan-drivers`），供游戏回退使用。它使用 CPU 进行渲染，而游戏只有在设置了系统属性 `renderpearl.vulkan.allowcpudevice` 时才会接受这种渲染方式，`build.gradle` 会为客户端游戏测试设置该属性：
+
+```bash
+xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest
+```
+
+测试生成的截图保存在 `build/run/clientGameTest/screenshots/`。
+
+## 许可证
 
 [MIT](LICENSE)
